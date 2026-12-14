@@ -1,0 +1,8 @@
+#!/bin/sh
+# Run the C unit tests before code leaves this machine.
+set -e
+if pkg-config --atleast-version=3.5.10 openssl 2>/dev/null; then
+    make -s -C test/unit
+else
+    echo "pre-push: OpenSSL 3.5.10 or newer not found, unit tests skipped." >&2
+fi

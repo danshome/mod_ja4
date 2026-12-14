@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: Apache-2.0
+#include <windows.h>
+1 VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+#ifdef _DEBUG
+ FILEFLAGS VS_FF_DEBUG | VS_FF_PRERELEASE
+#else
+ FILEFLAGS VS_FF_PRERELEASE
+#endif
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "TLS client fingerprint module\0"
+            VALUE "FileVersion", "1.0.0.0\0"
+            VALUE "InternalName", "mod_ja4\0"
+            VALUE "OriginalFilename", "mod_ja4.so\0"
+            VALUE "ProductName", "mod_ja4\0"
+            VALUE "ProductVersion", "1.0.0-rc2\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

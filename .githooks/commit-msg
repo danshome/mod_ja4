@@ -1,0 +1,20 @@
+#!/bin/sh
+# Keep the history readable: a short subject, then a blank line.
+subject=$(sed -n '/^#/d;1p' "$1")
+second=$(sed -n '/^#/d;2p' "$1")
+
+if [ -z "$subject" ]; then
+    echo "commit-msg: the subject line is empty." >&2
+    exit 1
+fi
+case "$subject" in
+    Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+if [ "$(printf %s "$subject" | wc -m)" -gt 72 ]; then
+    echo "commit-msg: keep the subject line within 72 characters." >&2
+    exit 1
+fi
+if [ -n "$second" ]; then
+    echo "commit-msg: leave the second line blank." >&2
+    exit 1
+fi

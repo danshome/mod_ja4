@@ -1,0 +1,10 @@
+mod_ja4
+Copyright 2026 Dan McLaughlin
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+This product implements the JA4 TLS client fingerprint.
+JA4 is copyright (c) 2023 FoxIO, licensed under the BSD 3-Clause license.
+See LICENSE-JA4.
+
+JA4 is a trademark of FoxIO. FoxIO does not endorse this product.

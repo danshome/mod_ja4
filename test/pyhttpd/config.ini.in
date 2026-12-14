@@ -1,0 +1,12 @@
+[common]
+apxs = @APXS@
+httpd = @HTTPD@
+httpd_includedir = @HTTPD_INCLUDEDIR@
+httpd_libexecdir = @HTTPD_LIBEXECDIR@
+httpd_sysconfdir = @HTTPD_SYSCONFDIR@
+openssl = @OPENSSL_BIN@
+curl = @CURL@
+
+[ports]
+http = 5080
+https = 5443

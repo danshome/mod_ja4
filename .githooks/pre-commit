@@ -1,0 +1,25 @@
+#!/bin/sh
+# Fast checks before each commit. Enable with: git config core.hooksPath .githooks
+set -e
+
+branch=$(git symbolic-ref --quiet --short HEAD || true)
+case "$branch" in
+    main|develop)
+        # The first commit of a new repository has no parent to branch from.
+        if git rev-parse --quiet --verify HEAD >/dev/null; then
+            echo "pre-commit: $branch is protected. Create a branch first." >&2
+            exit 1
+        fi ;;
+esac
+
+if git rev-parse --quiet --verify HEAD >/dev/null; then
+    git diff --cached --check
+fi
+
+if git ls-files -- '*.c' '*.h' | xargs grep -n "$(printf '\t')"; then
+    echo "pre-commit: use spaces, not tabs, in C source." >&2
+    exit 1
+fi
+
+python3 ci/check_scope.py
+python3 ci/check_version.py >/dev/null

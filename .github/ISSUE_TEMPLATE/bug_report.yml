@@ -1,0 +1,54 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove addresses, host names, cookies and other private data from logs before you post them.
+        For a vulnerability, follow the [security policy](https://github.com/danshome/mod_ja4/security/policy) instead.
+  - type: input
+    id: version
+    attributes:
+      label: mod_ja4 version
+      description: The error log shows it when Apache starts.
+      placeholder: 1.0.0-rc2
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, the output of `httpd -V` and `openssl version`, and where Apache came from.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: The smallest configuration that shows the problem, including the order of the LoadModule lines.
+      render: apache
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start Apache with the configuration above
+        2. Run curl ...
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Error log
+      description: With `LogLevel ja4:debug`.
+      render: text

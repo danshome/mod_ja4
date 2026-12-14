@@ -1,0 +1,130 @@
+name: Build and test
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  workflow_call:
+    outputs:
+      version:
+        description: The version in the source
+        value: ${{ jobs.source.outputs.version }}
+      package:
+        description: The name of the Windows package artifact
+        value: ${{ jobs.windows.outputs.package }}
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: Source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check scope and licenses
+        run: python3 ci/check_scope.py
+      - name: Check that every file names the same version
+        id: version
+        run: |
+          version=$(python3 ci/check_version.py)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Check the shell scripts
+        run: shellcheck -S warning ci/unix.sh .githooks/*
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/ja4-stack
+          key: ja4-linux-httpd-2.4.72-openssl-3.5.10-v1
+      - name: Build, then run the unit, sanitizer and server tests
+        run: bash ci/unix.sh
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/ja4-stack
+          key: ja4-macos-httpd-2.4.72-v1
+      - name: Build, then run the unit and server tests
+        run: bash ci/unix.sh
+
+  windows:
+    name: Windows
+    needs: source
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      package: ${{ steps.package.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install verified Apache Lounge Win64
+        run: ./ci/apache.ps1
+      - name: Test dependencies
+        run: pip install -r test/requirements.txt
+      - name: Build and exercise Debug on Windows
+        shell: cmd
+        run: ci\windows.cmd Debug
+      - name: Build and exercise Release on Windows
+        shell: cmd
+        run: ci\windows.cmd Release
+      - name: Package both builds with symbols and notices
+        id: package
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.source.outputs.version }}
+        run: |
+          if ($env:APACHE_LOUNGE -notmatch '-(VS\d+)$') { throw "Unknown Apache Lounge build $env:APACHE_LOUNGE" }
+          "name=mod_ja4-$env:VERSION-win64-$($Matches[1])" >> $env:GITHUB_OUTPUT
+          Copy-Item LICENSE,LICENSE-JA4,NOTICE,README.md,CHANGELOG.md,SECURITY.md,windows/*.conf,windows/*.example dist/
+          Copy-Item docs/windows.md dist/INSTALL.md
+          foreach ($flavor in @("Release","Debug")) {
+            $file = Get-Item "dist/$flavor/mod_ja4.so"
+            $file.VersionInfo | Format-List FileVersion,IsDebug,ProductName
+            if ($file.VersionInfo.ProductVersion -ne $env:VERSION -or !(Test-Path "dist/$flavor/mod_ja4.pdb")) { throw "Incomplete $flavor package" }
+          }
+          @("Commit $env:GITHUB_SHA", "Apache Lounge $env:APACHE_LOUNGE", (C:\Apache24\bin\openssl.exe version), (C:\Apache24\bin\httpd.exe -V)) | Set-Content dist/BUILD_INFO.txt
+          Get-Content dist/BUILD_INFO.txt
+          Get-ChildItem dist -Recurse -File | Get-FileHash | ForEach-Object {
+            "$($_.Hash)  $([IO.Path]::GetRelativePath((Resolve-Path dist).Path, $_.Path).Replace('\','/'))"
+          } | Set-Content checksums
+          Copy-Item checksums dist/SHA256SUMS.txt
+          Get-Content checksums
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: dist/
+      - name: Build loopback load generator
+        run: go build -o load.exe ci/load.go
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-load-client
+          path: load.exe
+      - name: Install test-only Apache modules
+        run: ./ci/stack.ps1
+      - name: Exercise phase 1, QoS and early headers
+        shell: cmd
+        env:
+          JA4_STACK: '1'
+        run: |
+          set PATH=C:\Apache24\bin;%PATH%
+          cd test
+          python -m pytest -v modules/ja4/

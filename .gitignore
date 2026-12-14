@@ -1,0 +1,45 @@
+# Build artifacts
+.libs/
+.deps/
+*.o
+*.lo
+*.la
+*.slo
+*.so
+*.dylib
+
+# Autotools generated
+/aclocal.m4
+/autom4te.cache/
+/build/
+/config.log
+/config.status
+/configure
+/Makefile.in
+/test/Makefile.in
+/libtool
+/m4/libtool.m4
+/m4/lt*.m4
+/test/pyhttpd/config.ini
+
+# Test artifacts
+test/unit/test_ja4_unit
+test/unit/*.o
+test/unit/*.dSYM
+test/tmp/
+test/.venv/
+test/__pycache__/
+test/**/__pycache__/
+**/__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Editor/IDE
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+*.iml

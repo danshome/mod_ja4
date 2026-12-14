@@ -1,0 +1,16 @@
+#!/bin/sh
+#
+# Bootstrap the autotools build system.
+# Run this once after cloning, then: ./configure && make
+#
+
+set -e
+
+echo "==> Running autoreconf..."
+autoreconf -fi
+
+echo ""
+echo "Build system ready.  Now run:"
+echo "  ./configure --with-apxs=$(which apxs)"
+echo "  make"
+echo "  make test"
