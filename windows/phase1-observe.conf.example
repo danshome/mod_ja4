@@ -1,0 +1,8 @@
+# Include only in a TLS virtual host with mod_unique_id and ModSecurity 2.
+# Reserve these rule IDs and the marker name. All rules are observation only.
+# Replace UNCONFIGURED with reviewed 36-character JA4 values separated by |
+# inside the parentheses. The default recognizes no fingerprints.
+SecRule ENV:SSL_JA4 "@rx ^(?:UNCONFIGURED)$" "id:1100106,phase:1,pass,log,noauditlog,msg:'JA4 recognized %{MATCHED_VAR}',skipAfter:END_JA4_OBSERVE"
+SecRule ENV:SSL_JA4 "@rx ^t[0-9a-z]{2}[di][0-9]{4}[A-Za-z0-9]{2}_[0-9a-f]{12}_[0-9a-f]{12}$" "id:1100103,phase:1,pass,log,noauditlog,msg:'JA4 unfamiliar %{MATCHED_VAR}'"
+SecRule &ENV:SSL_JA4 "@eq 0" "id:1100105,phase:1,pass,log,noauditlog,msg:'JA4 missing on HTTPS'"
+SecMarker END_JA4_OBSERVE

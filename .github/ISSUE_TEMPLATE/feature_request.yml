@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        mod_ja4 calculates JA4 and passes it on. It does not block requests, and it accepts no other
+        fingerprint method. [CONTRIBUTING.md](https://github.com/danshome/mod_ja4/blob/develop/CONTRIBUTING.md) explains why.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you handle it today?

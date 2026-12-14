@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+    # Security updates do not wait.
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /test
+    schedule:
+      interval: daily
+    # Security updates do not wait.
+    cooldown:
+      default-days: 3
+    groups:
+      tests:
+        patterns: ["*"]

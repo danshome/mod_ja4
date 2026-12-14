@@ -1,0 +1,22 @@
+# Dependabot updates merge by themselves once the required checks pass.
+name: Accept Dependabot updates
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    name: Merge after the checks
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'danshome/mod_ja4'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh pr merge --auto --squash "$PR"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
