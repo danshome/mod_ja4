@@ -4,6 +4,19 @@ name: Performance
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      source_sha:
+        type: string
+      preview_version:
+        type: string
+    outputs:
+      manifest:
+        description: SHA-256 of the exact Windows build manifest
+        value: ${{ jobs.build.outputs.manifest }}
+      package:
+        description: Performance-tested Windows artifact
+        value: ${{ jobs.build.outputs.package }}
 
 permissions:
   contents: read
@@ -12,6 +25,9 @@ jobs:
   build:
     name: Build
     uses: ./.github/workflows/build.yml
+    with:
+      source_sha: ${{ inputs.source_sha }}
+      preview_version: ${{ inputs.preview_version }}
 
   windows-compare:
     name: Windows paired CPU and memory measurements
@@ -20,6 +36,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
       - name: Install verified Apache Lounge Win64
         run: ./ci/apache.ps1
       - name: Test dependencies
@@ -68,6 +87,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
       - name: Install verified Apache Lounge Win64
         run: ./ci/apache.ps1
       - name: Test dependencies

@@ -1,12 +1,21 @@
 name: Build and test
 
+run-name: ${{ github.event_name == 'pull_request' && format('PR {0} {1} into {2}', github.event.number, github.event.pull_request.head.sha, github.event.pull_request.base.sha) || format('Build {0}', github.ref_name) }}
 on:
   push:
     branches: [develop, main]
   pull_request:
     branches: [develop, main]
   workflow_call:
+    inputs:
+      source_sha:
+        type: string
+      preview_version:
+        type: string
     outputs:
+      manifest:
+        description: SHA-256 of the exact tested package manifest
+        value: ${{ jobs.windows.outputs.manifest }}
       version:
         description: The version in the source
         value: ${{ jobs.source.outputs.version }}
@@ -30,6 +39,17 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
+      - name: Stamp a disposable preview
+        if: inputs.preview_version != ''
+        env:
+          PREVIEW_VERSION: ${{ inputs.preview_version }}
+        shell: bash
+        run: python ci/release_version.py "$PREVIEW_VERSION"
+      - name: Check the release tooling
+        run: python3 -B -m unittest discover -s ci -p 'test_release*.py' -v
       - name: Check scope and licenses
         run: python3 ci/check_scope.py
       - name: Check the version
@@ -46,6 +66,15 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
+      - name: Stamp a disposable preview
+        if: inputs.preview_version != ''
+        env:
+          PREVIEW_VERSION: ${{ inputs.preview_version }}
+        shell: bash
+        run: python ci/release_version.py "$PREVIEW_VERSION"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/ja4-stack
@@ -59,6 +88,15 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
+      - name: Stamp a disposable preview
+        if: inputs.preview_version != ''
+        env:
+          PREVIEW_VERSION: ${{ inputs.preview_version }}
+        shell: bash
+        run: python ci/release_version.py "$PREVIEW_VERSION"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/ja4-stack
@@ -72,9 +110,19 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     outputs:
+      manifest: ${{ steps.receipt.outputs.manifest }}
       package: ${{ steps.package.outputs.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
+      - name: Stamp a disposable preview
+        if: inputs.preview_version != ''
+        env:
+          PREVIEW_VERSION: ${{ inputs.preview_version }}
+        shell: bash
+        run: python ci/release_version.py "$PREVIEW_VERSION"
 
       - name: Install verified Apache Lounge Win64
         run: ./ci/apache.ps1
@@ -101,13 +149,19 @@ jobs:
             $file.VersionInfo | Format-List FileVersion,IsDebug,ProductName
             if ($file.VersionInfo.ProductVersion -ne $env:VERSION -or !(Test-Path "dist/$flavor/mod_ja4.pdb")) { throw "Incomplete $flavor package" }
           }
-          @("Commit $env:GITHUB_SHA", "Apache Lounge $env:APACHE_LOUNGE", (C:\Apache24\bin\openssl.exe version), (C:\Apache24\bin\httpd.exe -V)) | Set-Content dist/BUILD_INFO.txt
+          @("Commit $(git rev-parse HEAD)", "Apache Lounge $env:APACHE_LOUNGE", (C:\Apache24\bin\openssl.exe version), (C:\Apache24\bin\httpd.exe -V)) | Set-Content dist/BUILD_INFO.txt
           Get-Content dist/BUILD_INFO.txt
           Get-ChildItem dist -Recurse -File | Get-FileHash | ForEach-Object {
             "$($_.Hash)  $([IO.Path]::GetRelativePath((Resolve-Path dist).Path, $_.Path).Replace('\','/'))"
           } | Set-Content checksums
           Copy-Item checksums dist/SHA256SUMS.txt
           Get-Content checksums
+      - name: Bind release packaging to the tested manifest
+        id: receipt
+        shell: pwsh
+        run: |
+          $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath dist/SHA256SUMS.txt).Hash
+          "manifest=$digest" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.package.outputs.name }}

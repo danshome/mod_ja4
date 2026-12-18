@@ -1,23 +1,18 @@
 # Install verified dependencies into the disposable Windows test environment.
 $ErrorActionPreference = 'Stop'
-$base = 'https://www.apachelounge.com'
-$page = (curl.exe -fsSL --proto '=https' --proto-redir '=https' "$base/download/") -join "`n"
-foreach ($mod in @('mod_security-2.9.15-win64-VS18','mod_qos-11.80-win64-VS18')) {
-    $path = [regex]::Match($page, 'href="(/download/VS18/[^"]*/?' + [regex]::Escape($mod) + '\.zip)"').Groups[1].Value
-    if (!$path) { throw "Missing $mod from Apache Lounge" }
-    $url = "$base$path"
+$base = 'https://www.apachelounge.com/download/VS18/modules'
+# Pin the archive endpoints independently of the changing downloads page.
+$modules = @{
+    'mod_security-2.9.16-win64-VS18' = '2A2279626299DB69411D3A2250F6AFBB8933FD0E214B83E4707D4D8225DE2D88'
+    'mod_qos-11.80-win64-VS18' = '7B385E5CDA15CE35679CB5D71BB21C95FEC8537725354730A8518FCF802445BA'
+}
+foreach ($mod in $modules.Keys) {
+    $url = "$base/$mod.zip"
     Write-Host $url
-    curl.exe -fsSL --proto '=https' --proto-redir '=https' -o "$mod.zip" "$url"
+    curl.exe -fsSL --proto '=https' --proto-redir '=https' --retry 3 -o "$mod.zip" "$url"
     if ($LASTEXITCODE) { throw "Failed to download $mod" }
-    # Apache Lounge provides a checksum file for httpd but returns an HTML
-    # error page for separate modules. These are isolated CI dependencies.
-    $actual = (Get-FileHash "$mod.zip" -Algorithm SHA256).Hash
-    Write-Host "$mod $actual"
-    if ($mod.StartsWith('mod_security-') -and $actual -ne '14B98BE47604D760065E031F7059691AADD0DADADF8034100B560CB042C54C85') {
-        throw "Unexpected module download"
-    }
-    if ($mod.StartsWith('mod_qos-') -and $actual -ne '7B385E5CDA15CE35679CB5D71BB21C95FEC8537725354730A8518FCF802445BA') {
-        throw "Unexpected QoS module download"
+    if ((Get-FileHash "$mod.zip" -Algorithm SHA256).Hash -ne $modules[$mod]) {
+        throw "Unrecognized $mod archive"
     }
     Expand-Archive "$mod.zip" "$mod"
     Get-ChildItem $mod -Recurse -File | ForEach-Object {
