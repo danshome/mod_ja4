@@ -79,7 +79,7 @@ Log first. Then combine the fingerprint with the path, the request rate and the 
 | [Troubleshooting](docs/troubleshooting.md) | Status counters, log messages and common problems |
 | [Performance](docs/performance.md) | Limits, measurements and how to repeat them |
 | [Design](docs/design.md) | How the module works and why it calculates only JA4 |
-| [Releasing](docs/releasing.md) | For maintainers |
+| [Releasing](RELEASE.md) | For maintainers |
 
 ## Project
 
